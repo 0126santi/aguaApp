@@ -1,0 +1,98 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
+if (flutterVersionCode == null) {
+    flutterVersionCode = '1'
+}
+
+def flutterVersionName = localProperties.getProperty('flutter.versionName')
+if (flutterVersionName == null) {
+    flutterVersionName = '1.0'
+}
+
+android {
+    namespace "com.example.agua_app"
+    // Updated to compile against Android 34 to satisfy AAR metadata of newer dependencies
+    compileSdkVersion 34
+    ndkVersion flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId "com.example.agua_app"
+            // You can update the following values to match your application needs.
+            // Firebase Firestore and some AndroidX libraries require a higher minSdk.
+            // Updated minSdkVersion to 23 to satisfy dependency requirements (firestore >= 26.0.2).
+            minSdkVersion 23
+    // Updated targetSdk to 34 to match compileSdk
+    targetSdkVersion 34
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+    }
+
+    // Signing configuration for release builds using key.properties (NOT committed to VCS)
+    signingConfigs {
+        release {
+            def keystorePropertiesFile = rootProject.file("key.properties")
+            if (keystorePropertiesFile.exists()) {
+                def kp = new Properties()
+                keystorePropertiesFile.withInputStream { kp.load(it) }
+                storeFile file(kp['storeFile'])
+                storePassword kp['storePassword']
+                keyAlias kp['keyAlias']
+                keyPassword kp['keyPassword']
+            } else {
+                println("[WARN] key.properties no encontrado. Usando debug keystore para release.")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Usa el keystore de release si existe, de lo contrario cae en debug (warning arriba).
+            signingConfig signingConfigs.release
+            // Ajusta estos flags según necesites ofuscación / reducción de recursos.
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    // Import the Firebase BoM (pinned to a version compatible with current Kotlin toolchain)
+    implementation platform('com.google.firebase:firebase-bom:32.7.0')
+
+    // Add Firebase SDKs (example: Analytics)
+    implementation 'com.google.firebase:firebase-analytics'
+}
+
+// Apply the Google services plugin using the classpath declared in the project's buildscript
+apply plugin: 'com.google.gms.google-services'

@@ -1,0 +1,62 @@
+buildscript {
+    // Bump Kotlin plugin to match newer Kotlin/stdlib metadata (some Firebase
+    // artifacts are built with Kotlin 2.x). If you prefer to target Kotlin 1.9.x
+    // instead, set this to a 1.9.x release and adjust dependencies accordingly.
+    // NOTE: Kotlin 2.x and AGP 8.x require Java 17+ to build successfully.
+    ext.kotlin_version = '2.0.21'
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+    // Use a newer Android Gradle Plugin that is compatible with Kotlin 2.x
+    // and compileSdk 34. This requires Gradle 8.x (see gradle/wrapper below)
+    classpath 'com.android.tools.build:gradle:8.1.1'
+    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    // Google Services plugin (updated to recent stable). This and AGP
+    // may require Java 17+ on the build machine.
+    classpath 'com.google.gms:google-services:4.4.0'
+    }
+}
+
+plugins {
+    // Keep plugin declarations here for Gradle plugin management if needed by other scripts.
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
+
+// Workaround for plugins that don't declare an AGP 8+ namespace (e.g., flutter_native_timezone)
+subprojects { subproject ->
+    subproject.plugins.withId('com.android.library') {
+        if (subproject.name == 'flutter_native_timezone') {
+            // Provide a stable namespace to satisfy AGP 8 requirements
+            subproject.android {
+                if (!hasProperty('namespace') || namespace == null || namespace.toString().trim().isEmpty()) {
+                    namespace 'dev.fluttercommunity.flutter_native_timezone'
+                }
+            }
+        }
+    }
+    // Force all subprojects' buildscript classpath to use the root Kotlin Gradle plugin version
+    subproject.buildscript?.configurations?.classpath?.resolutionStrategy { rs ->
+        rs.force "org.jetbrains.kotlin:kotlin-gradle-plugin:${rootProject.ext.kotlin_version}"
+    }
+}
